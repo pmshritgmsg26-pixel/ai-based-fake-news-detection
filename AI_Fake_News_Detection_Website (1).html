@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>AI Based Fake News Detection</title>
+<style>
+:root{--bg:#0b1220;--panel:#151f32;--panel2:#1d2b42;--text:#f4f7fb;--muted:#a9b7ca;--blue:#48b8f5;--line:#2d3b52}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#172b46 0,#0b1220 48%);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+header{padding:38px 18px 24px;text-align:center}
+.logo{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#123a57;font-size:28px}
+h1{font-size:clamp(25px,4vw,38px);margin:14px 0 8px;color:#70ccff}
+header p{color:var(--muted);margin:0}
+.wrap{width:min(980px,94%);margin:0 auto 45px}
+.card{background:rgba(21,31,50,.96);border:1px solid var(--line);border-radius:18px;padding:24px;margin:16px 0;box-shadow:0 14px 40px #0002}
+h2{font-size:20px;margin:0 0 17px}
+label{display:block;font-weight:700;margin:17px 0 8px}
+textarea,input{width:100%;border:1px solid #40516b;background:#0d1728;color:white;border-radius:10px;padding:14px;font:inherit;outline:none}
+textarea{min-height:145px;resize:vertical}
+textarea:focus,input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #48b8f522}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+button{border:0;border-radius:10px;padding:12px 17px;background:#087fbd;color:white;font-weight:700;font-size:14px;cursor:pointer}
+button.secondary{background:#33445e}
+button:disabled{opacity:.55;cursor:wait}
+.note{font-size:13px;color:var(--muted);line-height:1.55}
+.statusbox{background:#0d1728;border:1px solid var(--line);border-radius:14px;padding:20px;text-align:center}
+#status{font-size:24px;margin:4px 0 10px}
+#explanation{color:#d1dbea;line-height:1.6;margin:0}
+.pill{display:inline-block;border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;background:#33445e;color:#e7eef9}
+.red{color:#ff7777}.green{color:#5de39a}.yellow{color:#ffd45e}
+.ledrow{display:flex;justify-content:center;gap:34px;margin:20px 0 8px}
+.leditem{text-align:center;color:var(--muted);font-size:12px}
+.led{width:25px;height:25px;border-radius:50%;background:#344156;border:2px solid #52617a;margin:0 auto 7px}
+.led.on.red{background:#ef4444;box-shadow:0 0 18px #ef4444}
+.led.on.green{background:#22c55e;box-shadow:0 0 18px #22c55e}
+.led.on.yellow{background:#eab308;box-shadow:0 0 18px #eab308}
+.source{padding:14px;border:1px solid var(--line);border-radius:10px;margin:10px 0;background:#101a2b;overflow-wrap:anywhere}
+.source a{color:#70ccff;text-decoration:none}.source a:hover{text-decoration:underline}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:10px 0 30px}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.card{padding:18px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">📰</div>
+  <h1>AI BASED FAKE NEWS DETECTION</h1>
+  <p>Detect Early • Verify Before You Believe</p>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>🔎 Check a news claim</h2>
+    <label for="news">News headline or claim</label>
+    <textarea id="news" placeholder="Paste one clear news claim here..."></textarea>
+    <label for="newsUrl">Original news article URL (optional)</label>
+    <input id="newsUrl" type="url" placeholder="https://example.com/news">
+    <div class="actions">
+      <button id="verifyButton" onclick="verifyNews()">VERIFY NEWS</button>
+      <button class="secondary" onclick="clearForm()">CLEAR</button>
+    </div>
+    <p id="message" class="note" role="status">Enter a claim and select Verify News.</p>
+  </section>
+
+  <section class="card">
+    <h2>📊 Verification result</h2>
+    <div class="statusbox" aria-live="polite">
+      <div id="status" class="pill">WAITING FOR NEWS</div>
+      <p id="explanation">Your fact-check result will appear here.</p>
+    </div>
+    <div class="grid">
+      <div>
+        <h2 style="margin-top:22px">🔌 Arduino connection</h2>
+        <div class="actions">
+          <button onclick="connectArduino()">CONNECT ARDUINO</button>
+          <button class="secondary" onclick="disconnectArduino()">DISCONNECT</button>
+        </div>
+        <p id="connectionStatus" class="note">Arduino is not connected.</p>
+      </div>
+      <div>
+        <h2 style="margin-top:22px">💡 LED indicator</h2>
+        <div class="ledrow">
+          <div class="leditem"><div id="redLED" class="led red"></div>RED</div>
+          <div class="leditem"><div id="greenLED" class="led green"></div>GREEN</div>
+          <div class="leditem"><div id="yellowLED" class="led yellow"></div>YELLOW</div>
+        </div>
+        <p class="note" style="text-align:center">Red: false · Green: true · Yellow: mixed or unverified</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>🔗 Fact-check sources and explanation</h2>
+    <div id="sources" class="note">Source links will appear after verification.</div>
+  </section>
+
+  <section class="card">
+    <h2>ℹ️ How results are decided</h2>
+    <p class="note">This prototype searches available Google Fact Check records. It does not independently prove whether every article is true or false. A missing match is shown as UNVERIFIED (yellow), not as fake news. Read the original fact-check links before sharing a claim.</p>
+  </section>
+  <footer>AI Based Fake News Detection • Student Project Prototype</footer>
+</main>
+
+<script>
+let serialPort = null;
+let serialWriter = null;
+let verifying = false;
+
+async function connectArduino(){
+  try{
+    if(!("serial" in navigator)){
+      alert("Web Serial is not supported in this browser. Use Chrome or Edge on localhost.");
+      return;
+    }
+    serialPort = await navigator.serial.requestPort();
+    await serialPort.open({baudRate:9600});
+    serialWriter = serialPort.writable.getWriter();
+    document.getElementById("connectionStatus").textContent = "Arduino connected successfully.";
+  }catch(e){
+    document.getElementById("connectionStatus").textContent = "Connection not completed: " + e.message;
+  }
+}
+
+async function disconnectArduino(){
+  try{
+    if(serialWriter){serialWriter.releaseLock();serialWriter=null;}
+    if(serialPort){await serialPort.close();serialPort=null;}
+    document.getElementById("connectionStatus").textContent = "Arduino disconnected.";
+  }catch(e){
+    document.getElementById("connectionStatus").textContent = "Could not disconnect cleanly.";
+  }
+}
+
+async function sendLED(code){
+  if(!serialWriter) return;
+  try{
+    await serialWriter.write(new TextEncoder().encode(code + "\n"));
+  }catch(e){
+    document.getElementById("connectionStatus").textContent = "Could not send result to Arduino.";
+  }
+}
+
+function updateLED(code){
+  ["redLED","greenLED","yellowLED"].forEach(id=>document.getElementById(id).classList.remove("on"));
+  const id = code==="R" ? "redLED" : code==="G" ? "greenLED" : "yellowLED";
+  document.getElementById(id).classList.add("on");
+}
+
+function addTextElement(parent, tag, text, className){
+  const el=document.createElement(tag);
+  el.textContent=text;
+  if(className) el.className=className;
+  parent.appendChild(el);
+  return el;
+}
+
+function showSources(reviews, news){
+  const box=document.getElementById("sources");
+  box.replaceChildren();
+  if(!reviews || reviews.length===0){
+    addTextElement(box,"p","No matching fact-check records were found for this exact claim.");
+  }else{
+    reviews.forEach(r=>{
+      const item=document.createElement("div");
+      item.className="source";
+      addTextElement(item,"strong",r.title || "Fact-check review");
+      addTextElement(item,"p","Publisher: " + (r.publisher || "Not specified"));
+      addTextElement(item,"p","Rating: " + (r.rating || "Not specified"));
+      if(r.date) addTextElement(item,"p","Review date: " + r.date);
+      if(r.claim) addTextElement(item,"p","Claim reviewed: " + r.claim);
+      if(r.url && /^https?:\/\//i.test(r.url)){
+        const a=document.createElement("a");
+        a.href=r.url;a.target="_blank";a.rel="noopener noreferrer";
+        a.textContent="Open original fact-check";
+        item.appendChild(a);
+      }
+      box.appendChild(item);
+    });
+  }
+  const search=document.createElement("p");
+  const a=document.createElement("a");
+  a.href="https://www.google.com/search?q="+encodeURIComponent(news+" fact check");
+  a.target="_blank";a.rel="noopener noreferrer";
+  a.textContent="Search additional fact-check information";
+  search.appendChild(a);box.appendChild(search);
+}
+
+async function verifyNews(){
+  if(verifying) return;
+  const news=document.getElementById("news").value.trim();
+  const url=document.getElementById("newsUrl").value.trim();
+  if(!news){alert("Please enter a news claim.");return;}
+  if(url){
+    try{const parsed=new URL(url);if(!["http:","https:"].includes(parsed.protocol))throw new Error();}
+    catch(e){alert("Please enter a valid http or https article URL.");return;}
+  }
+  verifying=true;
+  const btn=document.getElementById("verifyButton");
+  btn.disabled=true;btn.textContent="CHECKING...";
+  document.getElementById("message").textContent="Searching available fact-check records...";
+  document.getElementById("status").textContent="CHECKING";
+  document.getElementById("explanation").textContent="Please wait.";
+  try{
+    const response=await fetch("/api/verify",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({news,url})
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.error || "Verification request failed.");
+    const code=data.led==="R"?"R":data.led==="G"?"G":"Y";
+    const status=document.getElementById("status");
+    status.textContent=data.status || "UNVERIFIED";
+    status.className="pill "+(code==="R"?"red":code==="G"?"green":"yellow");
+    document.getElementById("explanation").textContent=data.explanation || "No explanation available.";
+    updateLED(code);
+    await sendLED(code);
+    showSources(data.reviews || [],news);
+    document.getElementById("message").textContent="Search completed. Review the source links before deciding.";
+  }catch(e){
+    document.getElementById("status").textContent="VERIFICATION ERROR";
+    document.getElementById("status").className="pill yellow";
+    document.getElementById("explanation").textContent=e.message;
+    document.getElementById("message").textContent="Check that the Python server is running and the API is configured.";
+    updateLED("Y");
+    await sendLED("Y");
+  }finally{
+    verifying=false;btn.disabled=false;btn.textContent="VERIFY NEWS";
+  }
+}
+
+function clearForm(){
+  document.getElementById("news").value="";
+  document.getElementById("newsUrl").value="";
+  document.getElementById("status").textContent="WAITING FOR NEWS";
+  document.getElementById("status").className="pill";
+  document.getElementById("explanation").textContent="Your fact-check result will appear here.";
+  document.getElementById("sources").textContent="Source links will appear after verification.";
+  document.getElementById("message").textContent="Enter a claim and select Verify News.";
+  ["redLED","greenLED","yellowLED"].forEach(id=>document.getElementById(id).classList.remove("on"));
+  sendLED("O");
+}
+</script>
+</body>
+</html>
